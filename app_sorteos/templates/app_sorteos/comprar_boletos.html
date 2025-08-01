@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selección de Número</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #1a1a1a;
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background-color: #2c2c2c;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 24px;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 10px;
+        }
+        .number-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 50px;
+            height: 50px;
+            background-color: #444;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+            font-size: 16px;
+            font-weight: bold;
+            user-select: none;
+            border: 2px solid #555;
+        }
+        .number-box:hover {
+            transform: scale(1.05);
+            background-color: #555;
+        }
+        .number-box.selected {
+            background-color: #e74c3c; /* Color rojo para los seleccionados */
+            border-color: #c0392b;
+            color: #fff;
+        }
+        .number-box.comprado {
+            background-color: #888; /* Color gris para los ya comprados */
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .number-box.comprado:hover {
+            transform: none; /* Desactivar el hover para los comprados */
+            background-color: #888;
+        }
+        .submit-button {
+            margin-top: 20px;
+            padding: 12px 25px;
+            font-size: 16px;
+            background-color: #28a745;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        /* Media queries para adaptar la cuadrícula en pantallas más pequeñas */
+        @media (max-width: 600px) {
+            .grid-container {
+                grid-template-columns: repeat(8, 1fr);
+            }
+        }
+        @media (max-width: 480px) {
+            .grid-container {
+                grid-template-columns: repeat(5, 1fr);
+            }
+            .number-box {
+                width: 40px;
+                height: 40px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Selecciona tu número</h1>
+    <form method="POST" action="{% url 'comprar_boletos' %}" id="compra-form">
+        {% csrf_token %}
+        <div class="grid-container" id="number-grid">
+            <!-- Los números se generarán aquí con JavaScript -->
+            <!-- Usaremos el contexto de Django para saber qué números ya están comprados -->
+        </div>
+        <input type="hidden" name="numeros_seleccionados" id="numeros_seleccionados">
+        <button type="submit" class="submit-button">Comprar Boletos</button>
+    </form>
+</div>
+
+<script>
+    const gridContainer = document.getElementById('number-grid');
+    const inputNumerosSeleccionados = document.getElementById('numeros_seleccionados');
+
+    // Suponiendo que el backend nos pasa una lista de los números ya comprados.
+    const numerosComprados = JSON.parse("{{ numeros_comprados_json|safe }}");
+    let seleccionados = [];
+
+    // Generar 100 números del 1 al 100
+    for (let i = 1; i <= 100; i++) {
+        const numberBox = document.createElement('div');
+        numberBox.classList.add('number-box');
+        numberBox.textContent = i;
+        numberBox.dataset.numero = i;
+
+        if (numerosComprados.includes(i)) {
+            numberBox.classList.add('comprado');
+        } else {
+            // Agregar un evento de clic solo si el número no está comprado
+            numberBox.addEventListener('click', () => {
+                if (!numberBox.classList.contains('comprado')) {
+                    numberBox.classList.toggle('selected');
+                    const numero = parseInt(numberBox.dataset.numero);
+                    if (numberBox.classList.contains('selected')) {
+                        seleccionados.push(numero);
+                    } else {
+                        seleccionados = seleccionados.filter(num => num !== numero);
+                    }
+                    // Actualizar el valor del input oculto
+                    inputNumerosSeleccionados.value = JSON.stringify(seleccionados);
+                }
+            });
+        }
+        gridContainer.appendChild(numberBox);
+    }
+</script>
+
+</body>
+</html>

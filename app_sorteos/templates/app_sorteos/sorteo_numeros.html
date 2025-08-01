@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sorteo de Números</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            height: 100vh;
+            background-color: #1a1a1a;
+            color: #fff;
+            margin: 0;
+        }
+        h1 {
+            margin-bottom: 40px;
+        }
+        .numbers-container {
+            display: flex;
+            gap: 30px;
+        }
+        .number-box {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            background-color: #333;
+            border: 3px solid #555;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .number-box.pending {
+            border-color: #9b59b6;
+        }
+        .number-spinner {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: #fff;
+            transition: transform 4s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+        .final-number-display {
+            font-size: 48px;
+            font-weight: bold;
+            color: #fff;
+            display: none;
+        }
+        .generate-button {
+            margin-top: 50px;
+            padding: 15px 30px;
+            font-size: 20px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background-color: #007bff;
+            color: #fff;
+            transition: background-color 0.3s ease;
+        }
+        .generate-button:hover {
+            background-color: #0056b3;
+        }
+        .generate-button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Números de la Suerte</h1>
+<div class="numbers-container">
+    <div class="number-box" id="box-0">
+        <div class="number-spinner"></div>
+        <div class="final-number-display"></div>
+    </div>
+    <div class="number-box" id="box-1">
+        <div class="number-spinner"></div>
+        <div class="final-number-display"></div>
+    </div>
+    <div class="number-box" id="box-2">
+        <div class="number-spinner"></div>
+        <div class="final-number-display"></div>
+    </div>
+</div>
+<button class="generate-button" onclick="generateNextNumber()">Generar Siguiente Número</button>
+
+<script>
+    const numberBoxes = document.querySelectorAll('.number-box');
+    const generateButton = document.querySelector('.generate-button');
+    let currentBoxIndex = 0;
+
+    // Aquí se pasa la lista de números comprados desde el backend
+    const numerosComprados = JSON.parse("{{ numeros_comprados_json|safe }}");
+    let numerosDisponiblesParaSorteo = [...numerosComprados]; // Copia de la lista
+
+    // Función para obtener un número aleatorio de la lista de comprados
+    function getRandomNumber() {
+        if (numerosDisponiblesParaSorteo.length === 0) {
+            return null;
+        }
+        const randomIndex = Math.floor(Math.random() * numerosDisponiblesParaSorteo.length);
+        const numeroGanador = numerosDisponiblesParaSorteo.splice(randomIndex, 1)[0]; // Saca el número y lo elimina de la lista
+        return numeroGanador;
+    }
+
+    function spinNumber(spinner, finalNumber, finalNumberDisplay) {
+        generateButton.disabled = true;
+        spinner.style.display = 'flex';
+        finalNumberDisplay.style.display = 'none';
+
+        spinner.innerHTML = '';
+        const totalNumbersToDisplay = 100;
+        const finalNumberIndex = Math.floor(Math.random() * (totalNumbersToDisplay - 1)) + 1;
+
+        for (let i = 0; i < totalNumbersToDisplay; i++) {
+            const number = document.createElement('div');
+            // Aquí puedes usar getRandomNumber() para simular el giro si quieres
+            number.textContent = (i === finalNumberIndex) ? finalNumber : Math.floor(Math.random() * 100) + 1;
+            number.style.height = '120px';
+            number.style.lineHeight = '120px';
+            number.style.textAlign = 'center';
+            number.style.width = '100%';
+            spinner.appendChild(number);
+        }
+
+        const numberHeight = 120;
+        const finalPosition = numberHeight * finalNumberIndex;
+        const totalSpins = 10;
+        const offset = totalSpins * spinner.scrollHeight + finalPosition;
+
+        spinner.style.transition = 'none';
+        spinner.style.transform = `translateY(0)`;
+
+        spinner.offsetHeight;
+
+        spinner.style.transition = 'transform 4s cubic-bezier(0.25, 0.1, 0.25, 1)';
+        spinner.style.transform = `translateY(-${offset}px)`;
+
+        setTimeout(() => {
+            spinner.style.display = 'none';
+            finalNumberDisplay.textContent = finalNumber;
+            finalNumberDisplay.style.display = 'flex';
+            
+            if (currentBoxIndex < numberBoxes.length) {
+                generateButton.disabled = false;
+            }
+            numberBoxes[currentBoxIndex - 1].classList.remove('pending');
+        }, 4000);
+    }
+    
+    function generateNextNumber() {
+        if (currentBoxIndex >= numberBoxes.length) {
+            generateButton.textContent = 'Sorteo Finalizado';
+            generateButton.disabled = true;
+            return;
+        }
+        
+        // Obtener un número aleatorio de la lista de comprados
+        const finalNumber = getRandomNumber();
+        if (finalNumber === null) {
+            generateButton.textContent = 'No hay boletos comprados';
+            generateButton.disabled = true;
+            return;
+        }
+
+        const currentBox = numberBoxes[currentBoxIndex];
+        const spinner = currentBox.querySelector('.number-spinner');
+        const finalNumberDisplay = currentBox.querySelector('.final-number-display');
+
+        currentBox.classList.add('pending');
+        spinNumber(spinner, finalNumber, finalNumberDisplay);
+        currentBoxIndex++;
+        
+        if (currentBoxIndex < numberBoxes.length) {
+            generateButton.textContent = `Generar Número ${currentBoxIndex + 1}`;
+        } else {
+             generateButton.textContent = 'Finalizar Sorteo';
+        }
+    }
+
+    function initialize() {
+        numberBoxes.forEach(box => {
+            box.querySelector('.number-spinner').style.display = 'none';
+            box.querySelector('.final-number-display').style.display = 'flex';
+            box.querySelector('.final-number-display').textContent = '?';
+        });
+        generateButton.textContent = 'Generar Número 1';
+        currentBoxIndex = 0;
+    }
+    
+    window.onload = initialize;
+</script>
+
+</body>
+</html>
